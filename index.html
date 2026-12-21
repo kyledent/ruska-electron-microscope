@@ -21,12 +21,12 @@
   <div class="stage">
     <canvas id="view" role="img" aria-label="3D model of the instrument. Drag to turn it."></canvas>
     <div class="views">
-      <button type="button" data-view="whole">Whole</button>
-      <button type="button" data-view="source">Cathode</button>
-      <button type="button" data-view="specimen">Specimen</button>
-      <button type="button" data-view="projector">Second coil</button>
-      <button type="button" data-view="chamber">Screen</button>
-      <button type="button" id="cut" aria-pressed="true">Cut open</button>
+      <button type="button" data-view="whole" aria-pressed="true">Overview</button>
+      <button type="button" data-view="source" aria-pressed="false">Cathode</button>
+      <button type="button" data-view="specimen" aria-pressed="false">Specimen</button>
+      <button type="button" data-view="projector" aria-pressed="false">Second coil</button>
+      <button type="button" data-view="chamber" aria-pressed="false">Screen</button>
+      <label class="check" for="cut"><input type="checkbox" id="cut" checked> Cut open</label>
       <button type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
       <button type="button" data-zoom="1.25" aria-label="Zoom out">−</button>
     </div>
@@ -88,7 +88,7 @@
 <div class="notes">
   <section><h2>Seven experiments</h2>
     <div class="exp"><h3>Focus it as Ruska did</h3>
-      <p>Start with the measuring stop in the beam, which no current can harm, and the tube current high. Raise the objective until the stop's bright disc is sharp on the first screen. Raise the projector until the circle on the final screen is as large as it will go. It dims as it grows. Then swing in the cotton fibre and sharpen it with the fine focus.</p>
+      <p>Start with the measuring stop in the beam, which no current can harm, and the tube current high. Raise the objective until the stop's bright disc is sharp on the first screen. Raise the projector and watch the circle on the final screen grow and dim. Near 1 A it outgrows the screen, so go on until the total stops rising. Then swing in the cotton fibre and sharpen it with the fine focus.</p>
       <button type="button" data-exp="focus">Start out of focus</button></div>
     <div class="exp"><h3>Measure the magnification in two stages</h3>
       <p>The stop is 0.1 mm across. Measure its disc on the first screen to get the first stage. The hole in that screen is 0.8 mm across, and its image is the circle that bounds the final picture. Measure that for the second stage, and multiply.</p>

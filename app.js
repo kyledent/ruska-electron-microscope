@@ -217,7 +217,7 @@
   function sync() {
     for (const k in OUT) { $(k).value = S[k]; $(k + 'Out').textContent = OUT[k](+S[k]); }
     $('supply').value = S.steady ? 1 : 0; $('spec').value = S.spec; $('inst').value = S.inst;
-    $('light').setAttribute('aria-pressed', S.light); $('cut').setAttribute('aria-pressed', S.cut);
+    $('light').setAttribute('aria-pressed', S.light); $('cut').checked = S.cut;
     $('screenTitle').textContent = S.light ? 'Light microscope, for comparison' : 'Final screen'; $('shoot').hidden = S.light;
   }
   // While a control is moving, pictures are drawn with fewer samples; the full picture follows a moment after it stops
@@ -244,6 +244,7 @@
     if (em()) { S.spec = 'cotton'; S.cond = .356; fresh(true); magnify(8000); }
     else { S.spec = 'mesh'; fresh(false); S.proj = Math.round(P.focusCurrent(col, {}, volts(), 'proj', 'mid', 'screen') * 500) / 500; focus(); }
     if (three) { three.setInstrument(key, { z: col.planes.screen, r: col.screen }); three.setCut(S.cut); }
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === 'whole'));
     update();
   }
   function beam() {
@@ -268,8 +269,11 @@
   $('strong').addEventListener('click', () => { S.proj = strongest(); focus(); update(); });
   $('light').addEventListener('click', () => { S.light = !S.light; update(); });
   $('shoot').addEventListener('click', () => { quick = false; compute(); shoot(); });
-  $('cut').addEventListener('click', () => { S.cut = !S.cut; if (three) three.setCut(S.cut); sync(); });
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => three && three.view(b.dataset.view)));
+  $('cut').addEventListener('change', e => { S.cut = e.target.checked; if (three) three.setCut(S.cut); });
+  // The view buttons show which preset is on screen; turning the model by hand leaves none of them
+  const views = document.querySelectorAll('[data-view]'), shown = n => views.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === n));
+  views.forEach(b => b.addEventListener('click', () => { if (three) three.view(b.dataset.view); shown(b.dataset.view); }));
+  $('view').addEventListener('pointerdown', () => shown(''));
   document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => three && three.zoom(+b.dataset.zoom)));
   const EXP = {
     focus() { S.spec = 'hole'; fresh(false); Object.assign(S, { ma: 2, cond: .345, obj: .5, fine: 0, proj: .7, steady: false }); },
@@ -306,5 +310,5 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  window.__ruska = { S, optics: () => O, specimen: () => sp, time: () => { const t = performance.now(); compute(); const a = performance.now(); draw(true, true); return [a - t, performance.now() - a]; } };          // for inspection from the console
+  window.__ruska = { S, optics: () => O, specimen: () => sp, volts, burstNow: () => { nextBurst = 0; }, bursting: () => burst, time: () => { const t = performance.now(); compute(); const a = performance.now(); draw(true, true); return [a - t, performance.now() - a]; } };          // for inspection from the console
 })();

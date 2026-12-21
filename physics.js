@@ -150,7 +150,8 @@
      steady = true removes the supply ripple. Blurs are lengths at the specimen per radian of beam angle. */
   function optics(col, I, V, mA, steady) {
     const P = col.planes, dv = 1e-3, Ii = { ...I, cond: 0 };      // iron-clad coils: the condenser field does not reach the imaging lenses
-    const [a, b] = trace(col, Ii, V, P.specimen, [P.mid, P.screen]);
+    // The aberration constants are those of the first lens, so their integrals stop halfway to the second
+    const [ab, a, b] = trace(col, Ii, V, P.specimen, [(P.specimen + P.mid) / 2, P.mid, P.screen]);
     const [, b2] = trace(col, Ii, V * (1 + dv), P.specimen, [P.mid, P.screen]);
     const [m] = trace(col, Ii, V, P.mid, [P.screen]);
     const [s] = trace(col, { cond: I.cond }, V, col.source.z, [P.specimen]);
@@ -158,7 +159,7 @@
     const pp = steady ? 0 : ripple(col, mA);
     return {
       M1: a.g, M: b.g, turn1: a.rot, turn: b.rot,
-      defocus: b.h / b.g, defocus1: a.h / a.g, chromatic: (b2.h / b2.g - b.h / b.g) / dv, Cs: a.cs, Cc: a.cc,
+      defocus: b.h / b.g, defocus1: a.h / a.g, chromatic: (b2.h / b2.g - b.h / b.g) / dv, Cs: ab.cs, Cc: ab.cc,
       mid: { M: m.g, defocus: m.h / m.g, turn: m.rot },
       lit: R, alpha: col.source.r * col.source.theta / R, J: .1 * mA * 1e-3 / (Math.PI * R * R * 1e-6),   // a tenth of the tube current is assumed to pass the anode stop
       ripple: pp, spread: Math.hypot(pp / Math.sqrt(12), 15) / V, lambda: wavelength(V)
