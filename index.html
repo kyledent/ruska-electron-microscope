@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ruska's electron microscope</title>
+<meta name="claude:search" content="A working virtual copy of Ernst Ruska's 1933 magnetic electron microscope, the first to resolve more than a light microscope, with the 1931 Knoll and Ruska two-stage apparatus. Turn the 3D column and cut it open, set the beam voltage and the condenser, objective and projector coil currents, focus the image on the fluorescent screen, watch a cotton fibre char, and photograph it. Also called a virtual TEM, transmission electron microscope simulator or Übermikroskop.">
+<meta name="description" content="A working virtual copy of Ernst Ruska's 1933 electron microscope. Set the lens currents, focus a charred cotton fibre at 12,000 times and photograph the screen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600&family=Cabin+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Ruska's electron microscope</h1>
+  <p id="intro"></p>
+  <label for="inst" class="pick">Instrument<select id="inst"><option value="em1933">1933 microscope, three coils</option><option value="bench1931">1931 apparatus, two coils</option></select></label>
+</header>
+
+<div class="top">
+  <div class="stage">
+    <canvas id="view" role="img" aria-label="3D model of the instrument. Drag to turn it."></canvas>
+    <div class="views">
+      <button type="button" data-view="whole">Whole</button>
+      <button type="button" data-view="source">Cathode</button>
+      <button type="button" data-view="specimen">Specimen</button>
+      <button type="button" data-view="projector">Second coil</button>
+      <button type="button" data-view="chamber">Screen</button>
+      <button type="button" id="cut" aria-pressed="true">Cut open</button>
+      <button type="button" data-zoom="0.8" aria-label="Zoom in">+</button>
+      <button type="button" data-zoom="1.25" aria-label="Zoom out">−</button>
+    </div>
+  </div>
+
+  <div class="film">
+    <div class="head"><h2 id="screenTitle">Final screen</h2>
+      <div class="row"><button type="button" id="light" class="em" aria-pressed="false">Light microscope</button>
+      <button type="button" class="main" id="shoot">Photograph the screen</button></div></div>
+    <div class="sheet" id="sheet">
+      <canvas id="screen" width="340" height="340" role="img" aria-label="Simulated image on the fluorescent screen"></canvas>
+      <canvas id="overlay" width="680" height="680"></canvas>
+    </div>
+    <p id="status" role="status"></p>
+    <dl class="read">
+      <div><dt>First stage</dt><dd id="rM1">–</dd></div>
+      <div><dt>Total</dt><dd id="rM">–</dd></div>
+      <div><dt>Image turned</dt><dd id="rTurn">–</dd></div>
+      <div><dt>Edge width</dt><dd id="rEdge">–</dd></div>
+      <div><dt>Specimen</dt><dd id="rTemp">–</dd></div>
+      <div><dt>Screen</dt><dd id="rBright">–</dd></div>
+    </dl>
+    <p id="measure">Drag across any screen or plate to measure a length.</p>
+    <div class="pair">
+      <figure id="midFig"><div class="sheet"><canvas id="mid" width="200" height="200" role="img" aria-label="Image on the first screen, above the projector"></canvas><canvas id="midOv" width="400" height="400"></canvas></div>
+        <figcaption>First screen. Only what falls in its 0.8 mm hole goes on to the projector.</figcaption></figure>
+      <figure><div class="sheet"><canvas id="photo" width="340" height="340" role="img" aria-label="Last photograph"></canvas><canvas id="photoOv" width="680" height="680"></canvas></div>
+        <figcaption id="photoCap">No photograph yet</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+<div class="tray">
+  <fieldset><legend>Discharge tube</legend>
+    <label for="kv"><span>Beam voltage <output id="kvOut"></output></span><input type="range" id="kv" min="30" max="80" step="1"></label>
+    <label for="ma"><span>Tube current <output id="maOut"></output></span><input type="range" id="ma" min="0.2" max="3" step="0.1"></label>
+    <label for="supply">High-voltage supply<select id="supply"><option value="0">As built, with ripple</option><option value="1">Perfectly steady</option></select></label>
+    <p class="note" id="supplyNote"></p>
+  </fieldset>
+  <fieldset><legend>Coils</legend>
+    <label for="cond" class="em"><span>Condenser <output id="condOut"></output></span><input type="range" id="cond" min="0" max="0.7" step="0.001"></label>
+    <label for="obj"><span><b id="objName">Objective</b> <output id="objOut"></output></span><input type="range" id="obj" min="0" max="1.5" step="0.002"></label>
+    <label for="fine"><span>Fine focus <output id="fineOut"></output></span><input type="range" id="fine" min="-0.004" max="0.004" step="0.00002"></label>
+    <label for="proj"><span><b id="projName">Projector</b> <output id="projOut"></output></span><input type="range" id="proj" min="0" max="1.5" step="0.002"></label>
+    <div class="row"><button type="button" id="auto">Focus for me</button><button type="button" id="strong" class="em">Strongest projection</button></div>
+  </fieldset>
+  <fieldset><legend>Specimen</legend>
+    <label for="spec">In the beam<select id="spec"></select></label>
+    <button type="button" id="fresh">Swing in a fresh one</button>
+    <label for="panx"><span>Shift the image sideways <output id="panxOut"></output></span><input type="range" id="panx" min="-40" max="40" step="0.5"></label>
+    <label for="pany"><span>Shift it up or down <output id="panyOut"></output></span><input type="range" id="pany" min="-40" max="40" step="0.5"></label>
+  </fieldset>
+  <fieldset><legend>Plate camera</legend>
+    <label for="expo"><span>Exposure <output id="expoOut"></output></span><input type="range" id="expo" min="-0.3" max="2" step="0.05"></label>
+    <p class="note" id="expoNote"></p>
+  </fieldset>
+</div>
+
+<div class="notes">
+  <section><h2>Seven experiments</h2>
+    <div class="exp"><h3>Focus it as Ruska did</h3>
+      <p>Start with the measuring stop in the beam, which no current can harm, and the tube current high. Raise the objective until the stop's bright disc is sharp on the first screen. Raise the projector until the circle on the final screen is as large as it will go. It dims as it grows. Then swing in the cotton fibre and sharpen it with the fine focus.</p>
+      <button type="button" data-exp="focus">Start out of focus</button></div>
+    <div class="exp"><h3>Measure the magnification in two stages</h3>
+      <p>The stop is 0.1 mm across. Measure its disc on the first screen to get the first stage. The hole in that screen is 0.8 mm across, and its image is the circle that bounds the final picture. Measure that for the second stage, and multiply.</p>
+      <button type="button" data-exp="stages">Put in the measuring stop</button></div>
+    <div class="exp"><h3>Char a cotton fibre</h3>
+      <p>A fresh fibre is 5 µm thick. It stops the beam, and with no air to burn in it turns to carbon within seconds and shrinks to a thread. The thread conducts heat far better than cotton and survives, which is why Ruska's best pictures are of charred fibres.</p>
+      <button type="button" data-exp="char">Swing in fresh cotton</button></div>
+    <div class="exp"><h3>Trade brightness for sharpness</h3>
+      <p>Raise the condenser until the screen is brightest. The cathode is now imaged on the specimen, the rays converge steeply, and the edge width grows. Back the condenser off. The screen dims and the edge sharpens.</p>
+      <button type="button" data-exp="bright">Set the brightest beam</button></div>
+    <div class="exp"><h3>Find what limited the 1933 pictures</h3>
+      <p>Ruska measured an edge about 25 nm wide and did not think lens errors alone explained it. Switch the supply to perfectly steady and watch the edge width. His smoothing capacitor left about 300 V of ripple, and each voltage focuses at a different height.</p>
+      <button type="button" data-exp="ripple">Steady the supply</button></div>
+    <div class="exp"><h3>Beat the light microscope</h3>
+      <p>Compare the charred thread with the same view through the best light microscope, enlarged to the same size. Light cannot separate points closer than about 200 nm.</p>
+      <button type="button" data-exp="light">Compare with light</button></div>
+    <div class="exp"><h3>Repeat the first two-stage image</h3>
+      <p>On 7 April 1931 a platinum mesh sat above coil 1 and a bronze mesh above coil 2. With both coils on, the screen shows the platinum mesh enlarged twice over and the bronze mesh enlarged once, laid on top of each other. Turn coil 1 down and the platinum mesh blurs away.</p>
+      <button type="button" data-exp="first">Set up the 1931 apparatus</button></div>
+  </section>
+  <section><h2>What is original and what is inferred</h2>
+    <ul>
+      <li><strong>From Ruska's 1934 paper:</strong> the order of the parts, the 1.20 m from cathode shield to cassette floor, the 22 cm discharge tube with its cold aluminium cathode, the eight-place specimen wheel, the 0.1 mm specimen stop, the 6 mm objective focal length and its 0.5 mm stop, the 10 cm screens of blue-glowing zinc sulphide, the plate camera working at ⅞ size through a side window, the 75 kV beam, the 1 mA tube current and the 30 000 cm smoothing capacitor.</li>
+      <li><strong>From the section drawing of 1976:</strong> the heights of the coils, tubes and screens, read off the drawing in Ruska's Nobel lecture.</li>
+      <li><strong>Inferred:</strong> pole-piece gaps and bores, chosen so that the model gives his 85 times at the first screen and 12 200 times in all. The 0.8 mm hole in the first screen, which he gives only as about a third of the pole-piece bore. Also the turns on each coil, the size of the cathode crater, the share of the tube current that passes the anode, and every colour, since the only photograph is black and white.</li>
+      <li><strong>The 1931 apparatus:</strong> only its three magnifications are published (13, 4.8 and 17.4 times). One set of distances reproduces all three, but the overall size and the mesh spacings are assumed.</li>
+      <li><strong>Calculated:</strong> focus, magnification and image rotation, by tracing rays through the summed fields of the coils. Blur comes from defocus, supply ripple, spherical aberration and diffraction. Contrast comes from electrons scattered outside the objective stop. Heating comes from the energy the beam leaves in the specimen, carried off by conduction and radiation.</li>
+      <li><strong>Simplified:</strong> each coil's field is bell-shaped. Scattering uses a formula meant for thicker layers, so trust shapes more than exact darkness. Foil damage is a rate, not a mechanism.</li>
+      <li><strong>Liberties:</strong> the beam is drawn glowing, foils age a minute each second, and a photograph takes a moment whatever its exposure. The readouts come from the ray trace. Ruska had only a ruler on the screen.</li>
+    </ul>
+    <p>Sources: E. Ruska, Z. Physik 87, 580–602 (1934), read from the <a href="https://iubemcenter.indiana.edu/doc/ruska/ruska-on-progress-in-the-construction-and-performance-of-electron-microscopes.pdf">scan at Indiana University</a>; his <a href="https://www.nobelprize.org/prizes/physics/1986/ruska/lecture/">Nobel lecture</a> of 1986. The 1931 apparatus was first published in M. Knoll and E. Ruska, <a href="https://doi.org/10.1007/BF01342199">Z. Physik 78, 318 (1932)</a>; its sketch and magnifications here are taken from the Nobel lecture. No images from any of them are included.</p>
+  </section>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="physics.js"></script>
+<script src="instrument.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
